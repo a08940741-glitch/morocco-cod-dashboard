@@ -20,11 +20,11 @@ services:
         value: /var/data/local-store.json
       - key: SESSION_SECRET
         generateValue: true
-      - key: REGISTRATION_INVITE_CODE
-        generateValue: true
-      - key: AWS_REGION
+      - key: PUBLIC_APP_URL
         sync: false
-      - key: AWS_ACCESS_KEY_ID
+      - key: YOUCAN_CLIENT_ID
         sync: false
-      - key: AWS_SECRET_ACCESS_KEY
+      - key: YOUCAN_CLIENT_SECRET
+        sync: false
+      - key: YOUCAN_TOKEN_ENCRYPTION_KEY
         sync: false

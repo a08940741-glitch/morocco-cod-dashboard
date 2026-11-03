@@ -12,12 +12,19 @@ const accountDataSchema = z.object({
   salt: z.string().regex(/^[a-f0-9]{64}$/),
   passwordHash: z.string().regex(/^[a-f0-9]{64}$/),
 });
-const accountSchema = accountDataSchema.extend({ role: z.enum(["owner", "admin"]) });
+const accountSchema = accountDataSchema.extend({
+  role: z.enum(["owner", "admin"]),
+  status: z.enum(["pending", "approved"]),
+});
 const accountsFileSchema = z.object({
-  version: z.literal(3),
+  version: z.literal(4),
   accounts: z.array(accountSchema),
 });
-const previousAccountsFileSchema = z.object({
+const versionThreeAccountsFileSchema = z.object({
+  version: z.literal(3),
+  accounts: z.array(accountDataSchema.extend({ role: z.enum(["owner", "admin"]) })),
+});
+const versionTwoAccountsFileSchema = z.object({
   version: z.literal(2),
   accounts: z.array(accountDataSchema),
 });
@@ -25,6 +32,14 @@ const legacyAccountFileSchema = accountDataSchema.extend({ version: z.literal(1)
 
 type AdminAccount = z.infer<typeof accountSchema>;
 export type AdminAccountRole = AdminAccount["role"];
+
+export interface PendingAdminRegistration {
+  username: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  storeName: string;
+}
 
 export class AdminAccountStore {
   private readonly filePath: string;
@@ -40,11 +55,22 @@ export class AdminAccountStore {
         return;
       }
 
-      const previous = previousAccountsFileSchema.safeParse(parsed);
-      if (previous.success) {
-        this.accounts = previous.data.accounts.map((account, index) => ({
+      const versionThree = versionThreeAccountsFileSchema.safeParse(parsed);
+      if (versionThree.success) {
+        this.accounts = versionThree.data.accounts.map((account) => ({
+          ...account,
+          status: "approved",
+        }));
+        this.save();
+        return;
+      }
+
+      const versionTwo = versionTwoAccountsFileSchema.safeParse(parsed);
+      if (versionTwo.success) {
+        this.accounts = versionTwo.data.accounts.map((account, index) => ({
           ...account,
           role: index === 0 ? "owner" : "admin",
+          status: "approved",
         }));
         this.save();
         return;
@@ -52,7 +78,7 @@ export class AdminAccountStore {
 
       const legacy = legacyAccountFileSchema.parse(parsed);
       const { version: _version, ...account } = legacy;
-      this.accounts = [{ ...account, role: "owner" }];
+      this.accounts = [{ ...account, role: "owner", status: "approved" }];
       this.save();
     } catch (error) {
       if (isMissingFile(error)) return;
@@ -69,15 +95,29 @@ export class AdminAccountStore {
   }
 
   getRole(username: string): AdminAccountRole | undefined {
-    return this.findAccount(username)?.role;
+    const account = this.findAccount(username);
+    return account?.status === "approved" ? account.role : undefined;
   }
 
   getUsername(username: string): string | undefined {
-    return this.findAccount(username)?.username;
+    const account = this.findAccount(username);
+    return account?.status === "approved" ? account.username : undefined;
+  }
+
+  getStatus(username: string): AdminAccount["status"] | undefined {
+    return this.findAccount(username)?.status;
   }
 
   listStores(): Array<{ username: string; storeName: string }> {
-    return this.accounts.map(({ username, storeName }) => ({ username, storeName }));
+    return this.accounts
+      .filter((account) => account.status === "approved")
+      .map(({ username, storeName }) => ({ username, storeName }));
+  }
+
+  listPendingRegistrations(): PendingAdminRegistration[] {
+    return this.accounts
+      .filter((account) => account.status === "pending")
+      .map(({ username, fullName, email, phone, storeName }) => ({ username, fullName, email, phone, storeName }));
   }
 
   isTaken(username: string, email: string): boolean {
@@ -87,13 +127,18 @@ export class AdminAccountStore {
     );
   }
 
-  create(profile: Pick<AdminAccount, "username" | "fullName" | "email" | "phone" | "storeName">, password: string): boolean {
-    if (this.isTaken(profile.username, profile.email)) return false;
+  create(
+    profile: Pick<AdminAccount, "username" | "fullName" | "email" | "phone" | "storeName">,
+    password: string,
+  ): "owner" | "pending" | undefined {
+    if (this.isTaken(profile.username, profile.email)) return undefined;
 
     const salt = randomBytes(32).toString("hex");
+    const isFirstAccount = this.accounts.length === 0;
     const account: AdminAccount = {
       ...profile,
-      role: this.accounts.length === 0 ? "owner" : "admin",
+      role: isFirstAccount ? "owner" : "admin",
+      status: isFirstAccount ? "approved" : "pending",
       salt,
       passwordHash: scryptSync(password, salt, 32).toString("hex"),
     };
@@ -102,6 +147,36 @@ export class AdminAccountStore {
       this.save();
     } catch (error) {
       this.accounts.pop();
+      throw error;
+    }
+    return isFirstAccount ? "owner" : "pending";
+  }
+
+  approve(username: string): boolean {
+    const account = this.findAccount(username);
+    if (!account || account.status !== "pending") return false;
+    account.status = "approved";
+    try {
+      this.save();
+    } catch (error) {
+      account.status = "pending";
+      throw error;
+    }
+    return true;
+  }
+
+  reject(username: string): boolean {
+    const index = this.accounts.findIndex((account) =>
+      account.username.toLocaleLowerCase() === username.toLocaleLowerCase()
+      && account.status === "pending"
+    );
+    if (index === -1) return false;
+    const [account] = this.accounts.splice(index, 1);
+    if (!account) return false;
+    try {
+      this.save();
+    } catch (error) {
+      this.accounts.splice(index, 0, account);
       throw error;
     }
     return true;
@@ -121,7 +196,7 @@ export class AdminAccountStore {
     mkdirSync(directory, { recursive: true });
     writeFileSync(
       temporaryPath,
-      `${JSON.stringify({ version: 3, accounts: this.accounts }, null, 2)}\n`,
+      `${JSON.stringify({ version: 4, accounts: this.accounts }, null, 2)}\n`,
       { encoding: "utf8", mode: 0o600 },
     );
     renameSync(temporaryPath, this.filePath);

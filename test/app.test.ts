@@ -38,7 +38,7 @@ describe("local support prototype", () => {
   const apps: ReturnType<typeof createApp>[] = [];
   const temporaryDirectories: string[] = [];
   const cookies = new WeakMap<FastifyInstance, string>();
-  const verificationCodes = new WeakMap<FastifyInstance, string>();
+  const ownerCookies = new WeakMap<FastifyInstance, string>();
 
   afterEach(async () => {
     await Promise.all(apps.splice(0).map((app) => app.close()));
@@ -72,19 +72,11 @@ describe("local support prototype", () => {
   }
 
   function createTestApp(
-    sms?: { sendVerificationCode(phone: string, code: string): Promise<void> },
     appConfig = config,
   ) {
-    let app: FastifyInstance;
-    const smsProvider = sms ?? {
-      async sendVerificationCode(_phone: string, code: string) {
-        verificationCodes.set(app, code);
-      },
-    };
-    app = createApp(appConfig, {
+    const app = createApp(appConfig, {
       whatsapp: new MockWhatsAppAdapter(),
       claude: new MockClaudeProvider(),
-      sms: smsProvider,
     });
     apps.push(app);
     return app;
@@ -93,18 +85,40 @@ describe("local support prototype", () => {
   async function registerAccount(app: FastifyInstance, payload: ReturnType<typeof registrationPayload>) {
     const started = await app.inject({
       method: "POST",
-      url: "/auth/registration/start",
+      url: "/auth/registration",
       payload,
     });
-    if (started.statusCode !== 200) return { started, verified: undefined };
-    const code = verificationCodes.get(app);
-    assert.ok(code);
+    if (started.statusCode === 201) {
+      ownerCookies.set(app, (started.headers["set-cookie"] as string).split(";")[0] ?? "");
+      return { started, verified: started };
+    }
+    if (started.statusCode !== 202) return { started, verified: undefined };
+
+    const ownerCookie = ownerCookies.get(app);
+    if (!ownerCookie) return { started, verified: undefined };
+    const approved = await app.inject({
+      method: "POST",
+      url: "/auth/registrations/approve",
+      headers: { cookie: ownerCookie },
+      payload: { username: payload.username },
+    });
+    assert.equal(approved.statusCode, 200);
     const verified = await app.inject({
       method: "POST",
-      url: "/auth/registration/verify",
-      payload: { token: started.json().verificationToken, code },
+      url: "/auth/login",
+      payload: { username: payload.username, password: payload.password },
     });
     return { started, verified };
+  }
+
+  async function authenticateOwner(app: FastifyInstance, username: string) {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username, password: testPassword },
+    });
+    assert.equal(response.statusCode, 200);
+    ownerCookies.set(app, (response.headers["set-cookie"] as string).split(";")[0] ?? "");
   }
 
   function request(app: FastifyInstance, options: Parameters<FastifyInstance["inject"]>[0]) {
@@ -129,12 +143,14 @@ describe("local support prototype", () => {
     assert.equal(invalidLogin.json().code, "ACCOUNT_SETUP_REQUIRED");
 
     const firstRegistration = await registerAccount(app, registrationPayload(testUsername));
-    assert.equal(firstRegistration.started.statusCode, 200);
+    assert.equal(firstRegistration.started.statusCode, 201);
     const registered = firstRegistration.verified;
     assert.ok(registered);
     assert.equal(registered.statusCode, 201);
     assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().setupRequired, false);
-    assert.equal((await registerAccount(app, registrationPayload("second-admin", "second@example.com", "0622345678"))).verified?.statusCode, 201);
+    const second = await registerAccount(app, registrationPayload("second-admin", "second@example.com", "0622345678"));
+    assert.equal(second.started.statusCode, 202);
+    assert.equal(second.verified?.statusCode, 200);
     const duplicateAccount = await registerAccount(app, registrationPayload(testUsername.toUpperCase(), "other@example.com", "0632345678"));
     assert.equal(duplicateAccount.started.statusCode, 409);
     assert.equal(duplicateAccount.started.json().code, "ACCOUNT_ALREADY_EXISTS");
@@ -188,7 +204,7 @@ describe("local support prototype", () => {
     const app = createTestApp();
     const invalidEmail = await app.inject({
       method: "POST",
-      url: "/auth/registration/start",
+      url: "/auth/registration",
       payload: { ...registrationPayload(testUsername), email: "not-an-email" },
     });
     assert.equal(invalidEmail.statusCode, 400);
@@ -196,7 +212,7 @@ describe("local support prototype", () => {
 
     const invalidPhone = await app.inject({
       method: "POST",
-      url: "/auth/registration/start",
+      url: "/auth/registration",
       payload: { ...registrationPayload(testUsername), phone: "+33123456789" },
     });
     assert.equal(invalidPhone.statusCode, 400);
@@ -204,73 +220,99 @@ describe("local support prototype", () => {
     assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().setupRequired, true);
   });
 
-  it("creates an account only after the SMS verification code is correct", async () => {
+  it("lets the first account become owner and holds later registrations until owner approval", async () => {
     const app = createTestApp();
-    const start = await app.inject({
+    const first = await app.inject({
       method: "POST",
-      url: "/auth/registration/start",
+      url: "/auth/registration",
       payload: registrationPayload(testUsername),
     });
-    assert.equal(start.statusCode, 200);
-    const token = start.json().verificationToken;
-    const code = verificationCodes.get(app);
-    assert.ok(code);
-    assert.equal(start.json().expiresInSeconds, 300);
+    assert.equal(first.statusCode, 201);
+    let ownerCookie = (first.headers["set-cookie"] as string).split(";")[0] ?? "";
 
-    const wrongCode = await app.inject({
+    const pending = await app.inject({
       method: "POST",
-      url: "/auth/registration/verify",
-      payload: { token, code: code === "000000" ? "000001" : "000000" },
+      url: "/auth/registration",
+      payload: registrationPayload("pending-admin", "pending@example.com", "0622345678"),
     });
-    assert.equal(wrongCode.statusCode, 400);
-    assert.equal(wrongCode.json().code, "INVALID_VERIFICATION_CODE");
-    assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().setupRequired, true);
-
-    const verified = await app.inject({
+    assert.equal(pending.statusCode, 202);
+    assert.equal(pending.json().pendingApproval, true);
+    assert.equal((await app.inject({
       method: "POST",
-      url: "/auth/registration/verify",
-      payload: { token, code },
-    });
-    assert.equal(verified.statusCode, 201);
-    assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().setupRequired, false);
-  });
-
-  it("requires the configured invitation code before sending a registration SMS", async () => {
-    const inviteCode = "deployment-invite-code-with-32-chars";
-    const inviteConfig = loadConfig({
-      NODE_ENV: "test",
-      LOG_LEVEL: "silent",
-      LOCAL_DATA_FILE: testDataFile,
-      SESSION_SECRET: "test-session-secret-at-least-32-characters",
-      REGISTRATION_INVITE_CODE: inviteCode,
-    });
-    const app = createTestApp(undefined, inviteConfig);
-    assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().registrationRequiresInvite, true);
-
-    const missingInvite = await app.inject({
+      url: "/auth/login",
+      payload: { username: "pending-admin", password: testPassword },
+    })).json().code, "ACCOUNT_PENDING_APPROVAL");
+    const restartedApp = createTestApp();
+    const ownerLogin = await restartedApp.inject({
       method: "POST",
-      url: "/auth/registration/start",
-      payload: registrationPayload(testUsername),
+      url: "/auth/login",
+      payload: { username: testUsername, password: testPassword },
     });
-    assert.equal(missingInvite.statusCode, 403);
-    assert.equal(missingInvite.json().code, "INVALID_INVITE_CODE");
+    assert.equal(ownerLogin.statusCode, 200);
+    ownerCookie = (ownerLogin.headers["set-cookie"] as string).split(";")[0] ?? "";
+    assert.equal((await restartedApp.inject({
+      method: "GET",
+      url: "/auth/registrations/pending",
+      headers: { cookie: ownerCookie },
+    })).json().registrations[0].username, "pending-admin");
+    const ownerStores = await restartedApp.inject({
+      method: "GET",
+      url: "/auth/stores",
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerStores.json().stores.length, 1);
+    const pendingStoreAccess = await restartedApp.inject({
+      method: "GET",
+      url: "/orders",
+      headers: { cookie: ownerCookie, "x-store-account": "pending-admin" },
+    });
+    assert.equal(pendingStoreAccess.statusCode, 404);
 
-    const invalidInvite = await app.inject({
+    const approved = await restartedApp.inject({
       method: "POST",
-      url: "/auth/registration/start",
-      payload: { ...registrationPayload(testUsername), inviteCode: "incorrect" },
+      url: "/auth/registrations/approve",
+      headers: { cookie: ownerCookie },
+      payload: { username: "pending-admin" },
     });
-    assert.equal(invalidInvite.statusCode, 403);
-    assert.equal(invalidInvite.json().code, "INVALID_INVITE_CODE");
-    assert.equal(verificationCodes.has(app), false);
-
-    const validInvite = await app.inject({
+    assert.equal(approved.statusCode, 200);
+    const secondPending = await restartedApp.inject({
       method: "POST",
-      url: "/auth/registration/start",
-      payload: { ...registrationPayload(testUsername), inviteCode },
+      url: "/auth/registration",
+      payload: registrationPayload("second-pending", "second-pending@example.com", "0632345678"),
     });
-    assert.equal(validInvite.statusCode, 200);
-    assert.equal(verificationCodes.has(app), true);
+    assert.equal(secondPending.statusCode, 202);
+    const login = await restartedApp.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: "pending-admin", password: testPassword },
+    });
+    assert.equal(login.statusCode, 200);
+    const adminCookie = (login.headers["set-cookie"] as string).split(";")[0] ?? "";
+    const adminForbidden = await restartedApp.inject({
+      method: "POST",
+      url: "/auth/registrations/approve",
+      headers: { cookie: adminCookie },
+      payload: { username: "second-pending" },
+    });
+    assert.equal(adminForbidden.statusCode, 403);
+    const rejected = await restartedApp.inject({
+      method: "POST",
+      url: "/auth/registrations/reject",
+      headers: { cookie: ownerCookie },
+      payload: { username: "second-pending" },
+    });
+    assert.equal(rejected.statusCode, 200);
+    const resubmitted = await restartedApp.inject({
+      method: "POST",
+      url: "/auth/registration",
+      payload: registrationPayload("second-pending", "resubmitted@example.com", "0632345678"),
+    });
+    assert.equal(resubmitted.statusCode, 202);
+    assert.equal((await restartedApp.inject({
+      method: "GET",
+      url: "/auth/registrations/pending",
+      headers: { cookie: ownerCookie },
+    })).json().registrations.length, 1);
   });
 
   it("isolates orders, conversations, and inventory between registered accounts", async () => {
@@ -310,7 +352,7 @@ describe("local support prototype", () => {
     assert.equal(stockUpdate.statusCode, 200);
 
     const second = await registerAccount(app, registrationPayload("second-admin", "second@example.com", "0622345678"));
-    assert.equal(second.verified?.statusCode, 201);
+    assert.equal(second.verified?.statusCode, 200);
     const secondCookie = (second.verified?.headers["set-cookie"] as string).split(";")[0] ?? "";
     const stores = await app.inject({ method: "GET", url: "/auth/stores", headers: { cookie: firstCookie } });
     assert.equal(stores.json().stores.length, 2);
@@ -411,7 +453,7 @@ describe("local support prototype", () => {
       LOCAL_DATA_FILE: legacyFile,
       SESSION_SECRET: "test-session-secret-at-least-32-characters",
     });
-    const app = createTestApp(undefined, migrationConfig);
+    const app = createTestApp(migrationConfig);
 
     const first = await registerAccount(app, registrationPayload("migration-owner"));
     assert.equal(first.verified?.statusCode, 201);
@@ -422,7 +464,7 @@ describe("local support prototype", () => {
     assert.equal(firstConversations.json().conversations[0]?.id, "legacy-conversation");
 
     const second = await registerAccount(app, registrationPayload("migration-other", "migration-other@example.com", "0622345678"));
-    assert.equal(second.verified?.statusCode, 201);
+    assert.equal(second.verified?.statusCode, 200);
     const secondCookie = (second.verified?.headers["set-cookie"] as string).split(";")[0] ?? "";
     const secondOrders = await app.inject({ method: "GET", url: "/orders", headers: { cookie: secondCookie } });
     const secondConversations = await app.inject({ method: "GET", url: "/conversations", headers: { cookie: secondCookie } });
@@ -440,7 +482,7 @@ describe("local support prototype", () => {
       LOCAL_DATA_FILE: join(directory, "store.json"),
       SESSION_SECRET: "test-session-secret-at-least-32-characters",
     });
-    const firstApp = createTestApp(undefined, restartConfig);
+    const firstApp = createTestApp(restartConfig);
     const registered = await registerAccount(firstApp, registrationPayload("persistent-owner"));
     assert.equal(registered.verified?.statusCode, 201);
     const firstCookie = (registered.verified?.headers["set-cookie"] as string).split(";")[0] ?? "";
@@ -464,7 +506,7 @@ describe("local support prototype", () => {
       payload: { stock: 4 },
     });
 
-    const restartedApp = createTestApp(undefined, restartConfig);
+    const restartedApp = createTestApp(restartConfig);
     const login = await restartedApp.inject({
       method: "POST",
       url: "/auth/login",
@@ -472,6 +514,7 @@ describe("local support prototype", () => {
     });
     assert.equal(login.statusCode, 200);
     const restartedCookie = (login.headers["set-cookie"] as string).split(";")[0] ?? "";
+    ownerCookies.set(restartedApp, restartedCookie);
     const restoredOrders = await restartedApp.inject({
       method: "GET",
       url: "/orders",
@@ -492,7 +535,7 @@ describe("local support prototype", () => {
       restartedApp,
       registrationPayload("persistent-other", "persistent-other@example.com", "0622345678"),
     );
-    assert.equal(second.verified?.statusCode, 201);
+    assert.equal(second.verified?.statusCode, 200);
     const secondCookie = (second.verified?.headers["set-cookie"] as string).split(";")[0] ?? "";
     const secondOrders = await restartedApp.inject({
       method: "GET",
@@ -500,22 +543,6 @@ describe("local support prototype", () => {
       headers: { cookie: secondCookie },
     });
     assert.equal(secondOrders.json().orders.length, 0);
-  });
-
-  it("does not create an account when AWS SNS cannot send the verification SMS", async () => {
-    const app = createTestApp({
-      async sendVerificationCode() {
-        throw new Error("AWS credentials are unavailable");
-      },
-    });
-    const result = await app.inject({
-      method: "POST",
-      url: "/auth/registration/start",
-      payload: registrationPayload(testUsername),
-    });
-    assert.equal(result.statusCode, 503);
-    assert.equal(result.json().code, "SMS_DELIVERY_FAILED");
-    assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().setupRequired, true);
   });
 
   it("migrates the existing single-account file and preserves login access", async () => {
@@ -566,6 +593,34 @@ describe("local support prototype", () => {
       });
       assert.equal(session.json().role, role);
     }
+  });
+
+  it("migrates existing version-3 accounts as approved", async () => {
+    const salt = "c".repeat(64);
+    const passwordHash = scryptSync(testPassword, salt, 32).toString("hex");
+    writeFileSync(accountFile, JSON.stringify({
+      version: 3,
+      accounts: [{
+        username: testUsername,
+        fullName: "Existing Owner",
+        email: "owner@example.com",
+        phone: "+212612345678",
+        storeName: "Existing Store",
+        salt,
+        passwordHash,
+        role: "owner",
+      }],
+    }));
+    const app = createTestApp();
+    const login = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { username: testUsername, password: testPassword },
+    });
+    assert.equal(login.statusCode, 200);
+    const saved = JSON.parse(readFileSync(accountFile, "utf8"));
+    assert.equal(saved.version, 4);
+    assert.equal(saved.accounts[0].status, "approved");
   });
 
   it("validates and normalizes Moroccan phone numbers", async () => {
@@ -785,15 +840,7 @@ describe("local support prototype", () => {
     const whatsapp = new MockWhatsAppAdapter();
     const claude = new MockClaudeProvider();
     let app: FastifyInstance;
-    app = createApp(config, {
-      whatsapp,
-      claude,
-      sms: {
-        async sendVerificationCode(_phone, code) {
-          verificationCodes.set(app, code);
-        },
-      },
-    });
+    app = createApp(config, { whatsapp, claude });
     apps.push(app);
     await authenticate(app);
     const created = await request(app, {
@@ -858,26 +905,29 @@ describe("configuration", () => {
     assert.throws(() => loadConfig({ SESSION_SECRET: "too-short" }));
   });
 
-  it("accepts an AWS region for SNS delivery", () => {
-    assert.equal(loadConfig({ SESSION_SECRET: "test-session-secret-at-least-32-characters", AWS_REGION: "eu-west-1" }).AWS_REGION, "eu-west-1");
-  });
 });
 
 describe("local dashboard", () => {
   it("provides buttons to switch between login and account registration", () => {
     assert.match(dashboardHtml, /id="show-register"/);
     assert.match(dashboardHtml, /id="show-login"/);
-    assert.match(dashboardHtml, /id="registration-code"/);
+    assert.doesNotMatch(dashboardHtml, /registration-code|رمز التحقق|SNS|SMS/);
     assert.match(dashboardHtml, /id="store-switcher"/);
-    assert.match(dashboardHtml, /تأكيد الهاتف وإنشاء الحساب/);
+    assert.match(dashboardHtml, /id="owner-registrations"/);
+    assert.match(dashboardHtml, /id="registration-help"/);
+    assert.match(dashboardHtml, /طلبات الحسابات/);
+    assert.doesNotMatch(dashboardHtml, /رمز الدعوة|inviteCode/);
   });
 
   it("includes a syntactically valid client script", () => {
     const script = dashboardHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script);
     assert.doesNotThrow(() => new Script(script));
-    assert.match(script, /\/auth\/registration\/start/);
-    assert.match(script, /\/auth\/registration\/verify/);
+    assert.match(script, /\/auth\/registration/);
+    assert.match(script, /\/auth\/registrations\//);
+    assert.match(script, /"approve"/);
+    assert.match(script, /options&&options\.body!==undefined&&!headers\["content-type"\]/);
+    assert.match(script, /api\("\/auth\/logout",\{method:"POST"\}\)/);
   });
 });
 
