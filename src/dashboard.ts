@@ -2,11 +2,12 @@ export const dashboardHtml = String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3f7fd">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Morocco COD">
@@ -21,29 +22,39 @@ export const dashboardHtml = String.raw`<!doctype html>
     body:not(.authenticated) .sidebar,body:not(.authenticated) .app{display:none}
     #login-screen{display:none;min-height:100vh;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 14%,#90b9f244,transparent 34%),radial-gradient(ellipse at 88% 82%,#527ecb30,transparent 32%),linear-gradient(145deg,#132544,#203b68)}
     body:not(.authenticated) #login-screen{display:grid}
-    .login-shell{width:min(100%,1080px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,450px);gap:40px;align-items:center}
-    .login-info{color:#dce8fb}
-    .login-brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}.login-brand .brand-icon{width:56px;height:56px;border-radius:17px}
-    .login-brand strong{display:block;font-size:24px;color:#fff;letter-spacing:-.02em}.login-brand small{display:block;font-size:12px;color:#a9bddb;margin-top:3px}
-    .login-info h2{font-size:30px;line-height:1.45;margin:0 0 12px;color:#fff;letter-spacing:-.02em}.login-info h2 em{font-style:normal;color:#7fd3a8}
-    .login-lead{font-size:14px;line-height:1.9;color:#bfd0e8;margin:0 0 26px;max-width:540px}
-    .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:22px}
-    .feature{display:flex;gap:11px;align-items:flex-start;padding:13px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff17}
-    .feature-icon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#ffffff16;font-size:16px}
-    .feature strong{display:block;font-size:13px;color:#fff}.feature span{display:block;font-size:11px;line-height:1.7;color:#a9bddb;margin-top:3px}
-    .system-info{display:flex;flex-wrap:wrap;gap:8px}.system-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:30px;background:#ffffff10;border:1px solid #ffffff1c;font-size:11px;color:#cfdcf0;white-space:nowrap}
+    html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+    #login-screen{padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+    .login-shell{width:min(100%,520px);min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:center}
+    #login-screen.show-form .login-info,#login-screen:not(.show-form) .login-forms{display:none}
+    .login-info{color:#dce8fb;display:flex;flex-direction:column;min-height:inherit;animation:rise .45s ease both}
+    .welcome-hero{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:18px 0}
+    .welcome-logo{width:96px;height:96px;margin:0 auto 20px;border-radius:26px;box-shadow:0 18px 40px #050f2260,0 0 0 8px #ffffff10}.welcome-logo img{display:block;width:100%;height:100%;border-radius:26px}
+    .welcome-name{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.02em;margin:0}.welcome-tag{font-size:13px;color:#a9bddb;margin:6px 0 22px}
+    .login-info h2{font-size:21px;line-height:1.6;margin:0 auto 10px;color:#fff;max-width:420px}.login-info h2 em{font-style:normal;color:#9cc3ff}
+    .login-lead{font-size:13px;line-height:1.9;color:#bfd0e8;margin:0 auto 22px;max-width:440px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px;text-align:center}
+    .feature{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff17}
+    .feature-icon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:#ffffff16;font-size:19px}
+    .feature strong{display:block;font-size:12px;color:#fff;line-height:1.5}
+    .system-info{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}.system-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:30px;background:#ffffff10;border:1px solid #ffffff1c;font-size:10.5px;color:#cfdcf0;white-space:nowrap}
     .system-chip .dot{width:7px;height:7px;border-radius:50%;background:#8fa3c2}.system-chip.ok .dot{background:#4cc98a}.system-chip.down .dot{background:#e36f67}
-    .login-card{position:relative;width:min(100%,450px);max-height:calc(100vh - 48px);overflow:auto;background:#fff;border:1px solid #ffffffb8;border-radius:22px;padding:34px;box-shadow:0 28px 85px #071a3770}
+    .welcome-actions{padding-top:18px}
+    .cta{display:block;width:100%;border:0;border-radius:16px;padding:17px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b80f2,#2864c5);box-shadow:0 14px 30px #0a1e3e66;transition:transform .15s,box-shadow .15s}.cta:hover{transform:translateY(-1px)}.cta:active{transform:scale(.98)}.cta:focus-visible{outline:3px solid #8fb8f2;outline-offset:3px}
+    .welcome-legal{text-align:center;font-size:10.5px;color:#8ea4c6;margin-top:12px}
+    .login-forms{display:flex;flex-direction:column;align-items:center;animation:rise .35s ease both}
+    .login-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:#ffffff14;color:#fff;border-radius:30px;padding:9px 14px;font-size:13px;font-weight:700;margin-bottom:14px}.login-back:focus-visible{outline:3px solid #8fb8f2}
+    @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    .login-card{position:relative;width:100%;background:#fff;border:1px solid #ffffffb8;border-radius:24px;padding:30px;box-shadow:0 28px 85px #071a3770}
+    .login-card .field input{font-size:16px;padding:14px;border-radius:12px}.login-card .field label{font-size:12px}.login-card .button{font-size:15px;padding:15px;border-radius:13px}
     .login-card-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.8}
-    @media(max-width:900px){.login-shell{grid-template-columns:1fr;gap:22px;justify-items:center}.login-info{max-width:560px;width:100%}.login-info h2{font-size:22px}.login-lead{font-size:13px;margin-bottom:16px}.feature-grid{gap:8px;margin-bottom:14px}.feature{padding:10px}.login-card{max-height:none}}
-    @media(max-width:600px){.login-brand{margin-bottom:14px}.login-brand .brand-icon{width:46px;height:46px}.login-brand strong{font-size:20px}.login-info h2{font-size:19px}.feature div span{display:none}.login-forms{order:-1;width:100%;display:grid;justify-items:center}.feature strong{font-size:12px}.feature-icon{width:28px;height:28px;font-size:14px}.feature{align-items:center}}
+    @media(max-width:600px){.welcome-logo{width:84px;height:84px;border-radius:23px}.welcome-logo img{border-radius:23px}.welcome-name{font-size:25px}.login-info h2{font-size:18px}.feature{padding:12px 4px}.feature-icon{width:36px;height:36px;font-size:17px}.feature strong{font-size:11px}}
     .login-card h1{font-size:23px;letter-spacing:-.025em;margin:0 0 8px;color:var(--ink)}.login-card p{font-size:13px;color:var(--muted);margin:0 0 24px;line-height:1.8}
     .login-card .field{margin-bottom:15px}.login-card .button{width:100%;padding:13px}
     .login-error{min-height:20px;margin-top:12px;color:#b3443e;font-size:12px}
     .login-switch{border:0;background:transparent;color:var(--blue);font-size:12px;padding:12px 0 0;text-decoration:none}.login-switch:hover{text-decoration:underline}
     .sidebar{position:fixed;inset:0 0 0 auto;width:264px;background:linear-gradient(180deg,#122544,#18345d 72%,#142b4c);color:#dce8fb;padding:24px 16px;z-index:5;display:flex;flex-direction:column;box-shadow:-10px 0 36px #12284b12}
     .brand{display:flex;align-items:center;gap:12px;padding:0 8px 23px;border-bottom:1px solid #ffffff18;color:white;font-size:18px;font-weight:750;letter-spacing:-.02em}
-    .brand-icon{width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;padding:3px;overflow:hidden;box-shadow:0 5px 14px #071a3720;flex:none}.brand-icon img{display:block;width:100%;height:100%;object-fit:contain;border-radius:11px}
+    .brand-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 16px -6px #1f55d699;flex:none}.brand-icon img{display:block;width:100%;height:100%;object-fit:contain}
     .brand small{display:block;color:#a9bddb;font-size:11px;font-weight:450;margin-top:4px;letter-spacing:0}
     .nav-label{font-size:10px;letter-spacing:.08em;color:#91a7c8;padding:24px 12px 10px}
     .nav{display:flex;flex-direction:column;gap:6px}.nav a{position:relative;display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:11px;color:#c6d4e9;text-decoration:none;font-size:13px;transition:background .18s,color .18s,transform .18s}
@@ -73,7 +84,18 @@ export const dashboardHtml = String.raw`<!doctype html>
     #toast{position:fixed;left:20px;bottom:20px;background:#18345d;color:white;padding:12px 16px;border-radius:10px;box-shadow:0 8px 24px #12284b30;font-size:12px;opacity:0;transform:translateY(8px);transition:.18s;pointer-events:none;z-index:9}#toast.visible{opacity:1;transform:translateY(0)}.error{color:#b3443e}
     @media(max-width:1120px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-two{grid-template-columns:1fr 1fr}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:850px){.sidebar{transform:translateX(100%);transition:transform .2s;box-shadow:-10px 0 35px #111a3240}.sidebar.open{transform:translateX(0)}.app{margin-right:0}.menu-toggle{display:block}.topbar{padding:0 20px}.top-actions{gap:9px}main{padding:24px 20px 42px}.grid-two{grid-template-columns:1fr}}
-    @media(max-width:600px){#login-screen{padding:12px}.login-card{padding:25px 21px;border-radius:18px;max-height:calc(100vh - 24px)}.topbar{height:64px;padding:0 12px}.top-title{font-size:14px}.top-subtitle{font-size:9px}.local-pill{font-size:9px;padding:6px 8px}.avatar{display:none}.top-actions{gap:6px}.top-actions .button{padding:8px;font-size:10px}#store-switcher{max-width:120px}main{padding:18px 12px 34px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:20px}.stats{gap:9px}.stat{padding:13px;min-height:105px;border-radius:13px}.stat-value{font-size:22px}.stat-icon{left:11px;top:11px;width:31px;height:31px}.grid-two{gap:11px;margin-bottom:11px}.panel{border-radius:13px}.panel-head,.panel-body{padding:14px}.status-row{grid-template-columns:90px 1fr 25px;gap:7px;font-size:10px}.product-grid{grid-template-columns:1fr}.chat-layout{grid-template-columns:108px minmax(0,1fr)}.chat-list{max-height:400px}.chat-item{padding:11px 7px}.chat-customer{font-size:10px}.chat-controls{flex-wrap:wrap}.order{grid-template-columns:1fr}.order-actions{justify-content:flex-start}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+    @media(max-width:600px){#login-screen{padding-left:14px;padding-right:14px}.login-card{padding:24px 20px;border-radius:22px}.topbar{height:64px;padding:0 12px}.top-title{font-size:14px}.top-subtitle{font-size:9px}.local-pill{font-size:9px;padding:6px 8px}.avatar{display:none}.top-actions{gap:6px}.top-actions .button{padding:8px;font-size:10px}#store-switcher{max-width:120px}main{padding:18px 12px 34px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:20px}.stats{gap:9px}.stat{padding:13px;min-height:105px;border-radius:13px}.stat-value{font-size:22px}.stat-icon{left:11px;top:11px;width:31px;height:31px}.grid-two{gap:11px;margin-bottom:11px}.panel{border-radius:13px}.panel-head,.panel-body{padding:14px}.status-row{grid-template-columns:90px 1fr 25px;gap:7px;font-size:10px}.product-grid{grid-template-columns:1fr}.chat-layout{grid-template-columns:108px minmax(0,1fr)}.chat-list{max-height:400px}.chat-item{padding:11px 7px}.chat-customer{font-size:10px}.chat-controls{flex-wrap:wrap}.order{grid-template-columns:1fr}.order-actions{justify-content:flex-start}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+    .tabbar{display:none}
+    @media(max-width:850px){
+      .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:6;background:#ffffffee;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #183b6812}
+      .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;background:transparent;color:#7a8aa3;text-decoration:none;font-size:10.5px;font-weight:650;border-radius:12px}
+      .tabbar .tab-icon{font-size:19px;line-height:1}.tabbar a.active{color:var(--blue)}.tabbar a.active .tab-icon{background:var(--blue-soft);border-radius:20px;padding:3px 14px}
+      main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.menu-toggle{display:none}
+      .topbar{padding-top:env(safe-area-inset-top);height:calc(64px + env(safe-area-inset-top))}
+      .local-pill{display:none}.field input,.field select{font-size:16px}
+      #toast{bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;text-align:center}
+      .panel{scroll-margin-top:80px}
+    }
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
@@ -81,27 +103,35 @@ export const dashboardHtml = String.raw`<!doctype html>
   <section id="login-screen" aria-label="تسجيل الدخول">
    <div class="login-shell">
     <aside class="login-info" aria-label="معلومات التطبيق">
-      <div class="login-brand"><span class="brand-icon"><img src="/icons/icon-192.png" alt="شعار Morocco COD"></span><span><strong>Morocco COD</strong><small>منصة إدارة طلبات الدفع عند الاستلام</small></span></div>
-      <h2>كل طلبات متجرك في مكان واحد، <em>من التأكيد حتى التسليم.</em></h2>
-      <p class="login-lead">نظام عربي لإدارة تجارة الدفع عند الاستلام في المغرب: تابع الطلبات والمخزون والزبناء والأرباح، واستورد طلبات متجرك من YouCan تلقائياً.</p>
-      <div class="feature-grid">
-        <div class="feature"><span class="feature-icon">📦</span><div><strong>الطلبات</strong><span>تأكيد، تحضير، شحن وتسليم مع تتبع كل حالة.</span></div></div>
-        <div class="feature"><span class="feature-icon">🏷️</span><div><strong>المنتجات والمخزون</strong><span>الأسعار بالدرهم والكمية المتوفرة لكل منتج.</span></div></div>
-        <div class="feature"><span class="feature-icon">👥</span><div><strong>الزبناء</strong><span>سجل كل زبون: عدد طلباته ومجموع مشترياته.</span></div></div>
-        <div class="feature"><span class="feature-icon">📊</span><div><strong>الأرباح والمصاريف</strong><span>المداخيل، تكلفة السلع والتوصيل، والربح الصافي.</span></div></div>
-        <div class="feature"><span class="feature-icon">🔄</span><div><strong>ربط YouCan</strong><span>مزامنة الطلبات الجديدة من متجرك عبر Webhooks.</span></div></div>
-        <div class="feature"><span class="feature-icon">💬</span><div><strong>محادثات الزبناء</strong><span>ردود مساعدة وتحويل المحادثة لموظف عند الحاجة.</span></div></div>
+      <div class="welcome-hero">
+        <div class="welcome-logo"><img src="/icons/icon-192.png?v=2" alt="شعار Morocco COD"></div>
+        <p class="welcome-name">Morocco COD</p>
+        <p class="welcome-tag">منصة إدارة طلبات الدفع عند الاستلام</p>
+        <h2>كل طلبات متجرك في مكان واحد، <em>من التأكيد حتى التسليم.</em></h2>
+        <p class="login-lead">تابع الطلبات والمخزون والزبناء والأرباح من هاتفك، واستورد طلبات متجرك من YouCan تلقائياً.</p>
+        <div class="feature-grid">
+          <div class="feature"><span class="feature-icon">📦</span><strong>الطلبات</strong></div>
+          <div class="feature"><span class="feature-icon">🏷️</span><strong>المنتجات والمخزون</strong></div>
+          <div class="feature"><span class="feature-icon">👥</span><strong>الزبناء</strong></div>
+          <div class="feature"><span class="feature-icon">📊</span><strong>الأرباح والمصاريف</strong></div>
+          <div class="feature"><span class="feature-icon">🔄</span><strong>ربط YouCan</strong></div>
+          <div class="feature"><span class="feature-icon">💬</span><strong>محادثات الزبناء</strong></div>
+        </div>
+        <div class="system-info" aria-label="معلومات النظام">
+          <span class="system-chip" id="login-server-status"><span class="dot"></span><span>جارٍ فحص الخادم…</span></span>
+          <span class="system-chip">🔒 حساب محمي</span>
+          <span class="system-chip">الإصدار 0.1.0</span>
+        </div>
       </div>
-      <div class="system-info" aria-label="معلومات النظام">
-        <span class="system-chip" id="login-server-status"><span class="dot"></span><span>جارٍ فحص الخادم…</span></span>
-        <span class="system-chip">🔒 كلمات مرور مشفّرة · موافقة المالك على الحسابات</span>
-        <span class="system-chip">📱 يُثبَّت على Android وiPhone وWindows</span>
-        <span class="system-chip">الإصدار 0.1.0</span>
+      <div class="welcome-actions">
+        <button class="cta" id="welcome-login" type="button">تسجيل الدخول</button>
+        <p class="welcome-legal">كلمات المرور مشفّرة · الحسابات الجديدة تحتاج موافقة المالك</p>
       </div>
     </aside>
     <div class="login-forms">
+    <button class="login-back" id="login-back" type="button" aria-label="رجوع">→ رجوع</button>
     <form id="login-form" class="login-card">
-      <span class="brand-icon" style="margin-bottom:17px"><img src="/icons/icon-192.png" alt="شعار Morocco COD"></span>
+      <span class="brand-icon" style="margin-bottom:17px"><img src="/icons/icon-192.png?v=2" alt="شعار Morocco COD"></span>
       <h1>تسجيل الدخول</h1>
       <p>أدخل بيانات المسؤول للوصول إلى لوحة إدارة Morocco COD.</p>
       <div class="field"><label for="login-username">اسم المستخدم</label><input id="login-username" name="username" autocomplete="username" required maxlength="100"></div>
@@ -112,7 +142,7 @@ export const dashboardHtml = String.raw`<!doctype html>
       <div class="login-card-foot">الجلسة تبقى مفتوحة 8 ساعات، وبعد 5 محاولات خاطئة يتوقف الدخول مؤقتاً لحماية الحساب.</div>
     </form>
     <form id="register-form" class="login-card" hidden>
-      <span class="brand-icon" style="margin-bottom:17px"><img src="/icons/icon-192.png" alt="شعار Morocco COD"></span>
+      <span class="brand-icon" style="margin-bottom:17px"><img src="/icons/icon-192.png?v=2" alt="شعار Morocco COD"></span>
       <h1>إنشاء حساب جديد</h1>
       <p id="registration-help">أدخل معلوماتك ومتجرك. الحساب الجديد يتفعّل بعد موافقة مالك الموقع.</p>
       <div class="field"><label for="register-full-name">الاسم الكامل</label><input id="register-full-name" name="fullName" autocomplete="name" required minlength="2" maxlength="100" placeholder="مثال: محمد العلوي"></div>
@@ -130,7 +160,7 @@ export const dashboardHtml = String.raw`<!doctype html>
    </div>
   </section>
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-icon"><img src="/brand-logo.jfif" alt="شعار Morocco COD"></span><span>Morocco COD<small>منصة إدارة الطلبات</small></span></div>
+    <div class="brand"><span class="brand-icon"><img src="/icons/icon-192.png?v=2" alt="شعار Morocco COD"></span><span>Morocco COD<small>منصة إدارة الطلبات</small></span></div>
     <div class="nav-label">القائمة الرئيسية</div>
     <nav class="nav" aria-label="التنقل الرئيسي">
       <a class="active" href="#overview"><span class="nav-icon">▦</span>الإحصائيات</a>
@@ -286,6 +316,13 @@ export const dashboardHtml = String.raw`<!doctype html>
         </article>
       </section>
     </main>
+    <nav class="tabbar" aria-label="التنقل السريع">
+      <a class="active" href="#overview"><span class="tab-icon">▦</span>الرئيسية</a>
+      <a href="#orders-section"><span class="tab-icon">▤</span>الطلبات</a>
+      <a href="#customers-section"><span class="tab-icon">♙</span>الزبناء</a>
+      <a href="#products-section"><span class="tab-icon">▣</span>المنتجات</a>
+      <button type="button" id="tab-more"><span class="tab-icon">☰</span>المزيد</button>
+    </nav>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="offline-banner" role="status" hidden>أنت غير متصل بالإنترنت — البيانات ستتحدث عند رجوع الاتصال.</div>
@@ -368,9 +405,14 @@ export const dashboardHtml = String.raw`<!doctype html>
       function enterDashboard(form){document.body.classList.add("authenticated");form.reset();init().catch(function(error){notify("تعذر تحميل اللوحة: "+error.message,true)})}
       el("login-form").addEventListener("submit",async function(event){event.preventDefault();el("login-error").textContent="";var form=new FormData(event.currentTarget);try{await api("/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password")})});enterDashboard(event.currentTarget)}catch(error){el("login-error").textContent=error.message}});
       el("register-form").addEventListener("submit",async function(event){event.preventDefault();el("register-error").textContent="";var form=new FormData(event.currentTarget);try{var password=String(form.get("password")||"");if(password!==form.get("passwordConfirm")){el("register-error").textContent="كلمتا المرور غير متطابقتين.";return}var result=await api("/auth/registration",{method:"POST",body:JSON.stringify({fullName:form.get("fullName"),email:form.get("email"),phone:form.get("phone"),storeName:form.get("storeName"),username:form.get("username"),password:password})});if(result.authenticated){notify("تم إنشاء حساب مالك الموقع.");enterDashboard(event.currentTarget)}else{event.currentTarget.reset();event.currentTarget.hidden=true;el("login-form").hidden=false;el("login-error").textContent="تم إرسال طلب الحساب. يمكنك تسجيل الدخول بعد موافقة مالك الموقع.";el("login-username").focus()}}catch(error){el("register-error").textContent=error.message}});
+      el("welcome-login").addEventListener("click",function(){el("login-screen").classList.add("show-form");window.scrollTo(0,0);(el("login-form").hidden?el("register-full-name"):el("login-username")).focus()});
+      el("login-back").addEventListener("click",function(){el("login-screen").classList.remove("show-form");el("welcome-login").focus()});
+      document.querySelectorAll(".tabbar a").forEach(function(link){link.addEventListener("click",function(){document.querySelectorAll(".tabbar a").forEach(function(item){item.classList.remove("active")});link.classList.add("active")})});
+      el("tab-more").addEventListener("click",function(){el("sidebar").classList.toggle("open")});
       el("show-register").addEventListener("click",function(){el("login-form").hidden=true;el("register-form").hidden=false;el("register-username").focus()});
       el("show-login").addEventListener("click",function(){el("register-form").reset();el("register-form").hidden=true;el("login-form").hidden=false;el("login-username").focus()});
       el("logout").addEventListener("click",async function(){try{await api("/auth/logout",{method:"POST"});document.body.classList.remove("authenticated");selectedStoreKey=null;el("store-switcher").hidden=true;el("login-password").value="";el("login-username").focus()}catch(error){notify(error.message,true)}});
+      api("/auth/session").then(function(session){if(session.authenticated&&!document.body.classList.contains("authenticated")){document.body.classList.add("authenticated");init().catch(function(error){notify("تعذر تحميل اللوحة: "+error.message,true)})}}).catch(function(){});
       function setServerStatus(ok){var chip=el("login-server-status");chip.classList.toggle("ok",ok);chip.classList.toggle("down",!ok);chip.lastElementChild.textContent=ok?"الخادم متصل":"الخادم غير متاح حالياً"}
       api("/auth/setup").then(function(result){setServerStatus(true);el("login-form").hidden=result.setupRequired;el("register-form").hidden=!result.setupRequired;el("registration-help").textContent=result.setupRequired?"هذا أول حساب، وسيصبح مالك الموقع. الحسابات التالية تحتاج موافقته.":"بعد إرسال الطلب، ينتظر الحساب موافقة مالك الموقع."; (result.setupRequired?el("register-username"):el("login-username")).focus()}).catch(function(error){setServerStatus(false);el("login-error").textContent="تعذر الاتصال بالخادم: "+error.message});
     })();

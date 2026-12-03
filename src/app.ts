@@ -551,7 +551,8 @@ export function createApp(
   app.get<{ Params: { file: string } }>("/icons/:file", async (request, reply) => {
     const icon = pwaIcons.get(request.params.file as (typeof pwaIconFiles)[number]);
     if (!icon) return reply.code(404).send({ error: "Not found", code: "NOT_FOUND" });
-    return reply.header("cache-control", "public, max-age=86400").type("image/png").send(icon);
+    const type = request.params.file.endsWith(".svg") ? "image/svg+xml" : "image/png";
+    return reply.header("cache-control", "public, max-age=86400").type(type).send(icon);
   });
 
   app.get("/", async (_request, reply) => reply

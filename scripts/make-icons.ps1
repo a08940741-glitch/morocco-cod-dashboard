@@ -1,29 +1,41 @@
-# Generates PWA icons from public/brand-logo.jfif (crops the box mark, white background).
+# Renders the PNG app icons from public/icons/icon.svg and icon-maskable.svg with headless Edge (or Chrome).
 # Run from the repo root:  powershell -ExecutionPolicy Bypass -File scripts/make-icons.ps1
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
-$src = [System.Drawing.Image]::FromFile((Join-Path $root "public\brand-logo.jfif"))
-$outDir = Join-Path $root "public\icons"
-New-Item -ItemType Directory -Force $outDir | Out-Null
+$icons = Join-Path $root "public\icons"
+$browser = @(
+  "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+  "C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+  "C:\Program Files\Google\Chrome\Application\chrome.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $browser) { throw "Edge or Chrome is required to render the icons." }
+$tmp = Join-Path $env:TEMP "cod-icons"
+New-Item -ItemType Directory -Force $tmp | Out-Null
 
-# Square crop around the box mark (source is 1408x768).
-$crop = New-Object System.Drawing.Rectangle 520, 150, 350, 290
-function Save-Icon([int]$size, [double]$padding, [string]$name) {
+function Render-Svg([string]$svg, [string]$png) {
+  $uri = ([System.Uri](Join-Path $icons $svg)).AbsoluteUri
+  & $browser --headless=new --disable-gpu --hide-scrollbars --default-background-color=00000000 `
+    "--user-data-dir=$tmp\profile" --window-size=512,512 "--screenshot=$png" $uri | Out-Null
+  $deadline = (Get-Date).AddSeconds(20)
+  while (-not (Test-Path $png) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+  if (-not (Test-Path $png)) { throw "Could not render $svg" }
+}
+
+function Save-Resized([string]$source, [int]$size, [string]$name) {
+  $img = [System.Drawing.Image]::FromFile($source)
   $bmp = New-Object System.Drawing.Bitmap $size, $size
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-  $g.Clear([System.Drawing.Color]::White)
-  $inner = $size * (1 - 2 * $padding)
-  $scale = [Math]::Min($inner / $crop.Width, $inner / $crop.Height)
-  $w = $crop.Width * $scale; $h = $crop.Height * $scale
-  $dest = New-Object System.Drawing.RectangleF (($size - $w) / 2), (($size - $h) / 2), $w, $h
-  $g.DrawImage($src, $dest, $crop, [System.Drawing.GraphicsUnit]::Pixel)
-  $bmp.Save((Join-Path $outDir $name), [System.Drawing.Imaging.ImageFormat]::Png)
-  $g.Dispose(); $bmp.Dispose()
+  $g.DrawImage($img, 0, 0, $size, $size)
+  $bmp.Save((Join-Path $icons $name), [System.Drawing.Imaging.ImageFormat]::Png)
+  $g.Dispose(); $bmp.Dispose(); $img.Dispose()
 }
-Save-Icon 192 0.06 "icon-192.png"
-Save-Icon 512 0.06 "icon-512.png"
-Save-Icon 512 0.18 "icon-maskable-512.png"
-Save-Icon 180 0.08 "apple-touch-icon.png"
-$src.Dispose()
+
+Remove-Item "$tmp\*.png" -ErrorAction SilentlyContinue
+Render-Svg "icon.svg" "$tmp\icon.png"
+Render-Svg "icon-maskable.svg" "$tmp\maskable.png"
+Save-Resized "$tmp\icon.png" 512 "icon-512.png"
+Save-Resized "$tmp\icon.png" 192 "icon-192.png"
+Save-Resized "$tmp\maskable.png" 512 "icon-maskable-512.png"
+Save-Resized "$tmp\maskable.png" 180 "apple-touch-icon.png"
+Write-Output "Icons written to public/icons"

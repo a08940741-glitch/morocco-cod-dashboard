@@ -1,6 +1,6 @@
 // Progressive Web App assets: makes the dashboard installable on Android, iPhone and desktop.
 
-export const pwaVersion = "v1";
+export const pwaVersion = "v2";
 
 export const webManifest = {
   id: "/",
@@ -18,13 +18,13 @@ export const webManifest = {
   theme_color: "#f3f7fd",
   categories: ["business", "productivity"],
   icons: [
-    { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icons/icon-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icons/icon-maskable-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
 };
 
-export const pwaIconFiles = ["icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"] as const;
+export const pwaIconFiles = ["icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"] as const;
 
 // The service worker caches only the public app shell (page, manifest, icons). API data is never cached:
 // orders and customers always come live from the server, so nothing goes stale or leaks.
