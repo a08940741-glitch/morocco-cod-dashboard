@@ -1,0 +1,4 @@
+{
+  "_help": "The server address the Android app opens. Put the Render (https) address here once the site is online, then run: npm run apk. 10.0.2.2 is the PC itself as seen from the Android emulator.",
+  "url": "http://10.0.2.2:3000"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "morocco-cod-android",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Morocco COD — Android app (Capacitor shell around the COD server)",
+  "scripts": {
+    "configure": "node configure.js",
+    "sync": "node configure.js && cap sync android",
+    "apk": "node configure.js && cap sync android && node build-apk.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}

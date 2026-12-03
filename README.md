@@ -29,6 +29,16 @@ The dashboard is an installable Progressive Web App: Arabic RTL manifest (`/mani
 
 Installing needs HTTPS (the Render URL) or `localhost`/`127.0.0.1`. Opening the app without internet shows the cached page with a red offline banner. The service worker caches only the public shell (page, manifest, icons): orders, customers and other API data are never cached and always come live from the server. After changing the shell, bump `pwaVersion` in `src/pwa.ts` so installed apps drop the old cache. Icons are generated from `public/brand-logo.jfif` with `powershell -ExecutionPolicy Bypass -File scripts/make-icons.ps1`.
 
+## Android app (APK)
+
+`apps/android` is a Capacitor shell that opens the COD server inside a native Android app (own icon, splash screen, no browser bar). It keeps all data on the server, so the phone app and the website show the same orders.
+
+1. One-time tools (free): JDK 21 (`winget install Microsoft.OpenJDK.21`) and the Android SDK command-line tools in `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest`, then accept the SDK licenses with `sdkmanager --licenses`. Set `JAVA_HOME` and `ANDROID_HOME`.
+2. Put the server address in `apps/android/app-url.json`. Use the Render `https://` address for real phones; the default `http://10.0.2.2:3000` only reaches the PC from the Android emulator.
+3. Build: `cd apps/android`, `npm install`, `npm run apk`. The APK is written to `apps/android/release/MoroccoCOD.apk`. Copy it to the phone and open it (allow "install unknown apps").
+
+Icons and splash screens come from `public/icons` via `apps/android/make-android-icons.ps1`. This is a debug-signed APK for direct install; publishing on Google Play needs a signed release build and a Play developer account (paid), so that step is not done here.
+
 ## Deploy to Render
 
 The repository includes a Render Blueprint in `render.yaml`. Push the project to a GitHub repository, then in Render choose **New → Blueprint** and select that repository. The Blueprint builds the TypeScript app, starts the production server, checks `/health`, and mounts a 1 GB persistent disk at `/var/data` for account records and each account's data file. It generates `SESSION_SECRET`.

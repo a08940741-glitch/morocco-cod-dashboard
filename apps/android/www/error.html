@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Morocco COD</title>
+  <style>
+    html,body{margin:0;height:100%}
+    body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#dce8fb;background:radial-gradient(ellipse at 12% 14%,#90b9f244,transparent 34%),linear-gradient(145deg,#132544,#203b68)}
+    img{width:88px;height:88px;border-radius:24px;box-shadow:0 18px 40px #050f2260}
+    h1{margin:6px 0 0;font-size:22px;color:#fff}
+    p{margin:0;max-width:320px;font-size:14px;line-height:1.9;color:#bfd0e8}
+    button{margin-top:10px;width:min(100%,320px);border:0;border-radius:16px;padding:16px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b80f2,#2864c5);box-shadow:0 14px 30px #0a1e3e66}
+  </style>
+</head>
+<body>
+  <img src="icon.png" alt="">
+  <h1>تعذر الاتصال بالخادم</h1>
+  <p>تأكد من اتصال الهاتف بالإنترنت ثم أعد المحاولة.</p>
+  <button type="button" onclick="location.href=window.__codUrl||'/'">إعادة المحاولة</button>
+  <script>
+    // Capacitor injects the server URL; fall back to reloading the start page.
+    try { window.__codUrl = (window.Capacitor && window.Capacitor.getServerUrl && window.Capacitor.getServerUrl()) || null; } catch (e) {}
+  </script>
+</body>
+</html>
