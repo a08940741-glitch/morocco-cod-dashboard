@@ -4,8 +4,18 @@ export const dashboardHtml = String.raw`<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f7fd">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Morocco COD">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Morocco COD — لوحة الإدارة</title>
   <style>
+    #offline-banner{position:fixed;inset:0 0 auto 0;z-index:60;padding:8px 16px;text-align:center;background:#b3443e;color:#fff;font-weight:700;font-size:14px}
+    #ios-install-hint{position:fixed;inset:auto 12px 12px 12px;z-index:60;padding:14px 16px;border-radius:14px;background:#132544;color:#fff;box-shadow:var(--shadow);font-size:14px;line-height:1.7}
+    #ios-install-hint button{margin-inline-start:8px;border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#132544;font-weight:700}
     :root{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#172b4d;background:#f3f7fd;font-synthesis:none;font-optical-sizing:auto;--ink:#172b4d;--muted:#73839d;--line:#e5edf7;--blue:#2864c5;--blue-dark:#174b9b;--blue-soft:#eaf2ff;--surface:#fff;--shadow:0 8px 28px #183b6810}
     *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:linear-gradient(180deg,#f5f8fd 0%,#f1f5fb 100%);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}
     body:not(.authenticated) .sidebar,body:not(.authenticated) .app{display:none}
@@ -99,7 +109,7 @@ export const dashboardHtml = String.raw`<!doctype html>
   <div class="app">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="فتح القائمة">☰</button><div><div class="top-title">لوحة إدارة Morocco COD</div><div class="top-subtitle">إدارة الطلبات وخدمة الزبناء</div></div></div>
-      <div class="top-actions"><select id="store-switcher" hidden aria-label="إدارة متجر" class="button secondary"></select><span class="local-pill">● وضع محلي تجريبي</span><span class="avatar" aria-label="المسؤول">م</span><button class="button secondary" id="logout" type="button">تسجيل الخروج</button></div>
+      <div class="top-actions"><select id="store-switcher" hidden aria-label="إدارة متجر" class="button secondary"></select><button class="button secondary" id="install-app" type="button" hidden>⬇ تثبيت التطبيق</button><span class="local-pill">● وضع محلي تجريبي</span><span class="avatar" aria-label="المسؤول">م</span><button class="button secondary" id="logout" type="button">تسجيل الخروج</button></div>
     </header>
     <main>
       <section id="owner-registrations" hidden>
@@ -239,7 +249,22 @@ export const dashboardHtml = String.raw`<!doctype html>
     </main>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="offline-banner" role="status" hidden>أنت غير متصل بالإنترنت — البيانات ستتحدث عند رجوع الاتصال.</div>
+  <div id="ios-install-hint" role="dialog" aria-label="تثبيت التطبيق" hidden>لتثبيت التطبيق على iPhone: اضغط زر المشاركة <strong>⎋</strong> ثم «إضافة إلى الشاشة الرئيسية».<button type="button" id="ios-install-close">حسناً</button></div>
   <script>
+    (function(){
+      var deferredPrompt=null,installButton=document.getElementById("install-app"),iosHint=document.getElementById("ios-install-hint"),offline=document.getElementById("offline-banner");
+      var standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+      var isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+      if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});
+      window.addEventListener("beforeinstallprompt",function(event){event.preventDefault();deferredPrompt=event;installButton.hidden=false});
+      window.addEventListener("appinstalled",function(){deferredPrompt=null;installButton.hidden=true});
+      if(isIos&&!standalone)installButton.hidden=false;
+      installButton.addEventListener("click",async function(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installButton.hidden=true;return}if(isIos)iosHint.hidden=false});
+      document.getElementById("ios-install-close").addEventListener("click",function(){iosHint.hidden=true});
+      function updateOnline(){offline.hidden=navigator.onLine}
+      window.addEventListener("online",updateOnline);window.addEventListener("offline",updateOnline);updateOnline();
+    })();
     (function(){
       var products=[],orders=[],conversations=[],selectedId=null,selectedStoreKey=null,toastTimer;
       var statusLabels={awaiting_confirmation:"بانتظار التأكيد",confirmed:"مؤكد",processing:"قيد التحضير",shipped:"في الطريق",delivered:"تم التسليم",cancelled:"ملغى"};

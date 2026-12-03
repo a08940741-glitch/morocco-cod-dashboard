@@ -20,6 +20,15 @@ npm.cmd run dev
 
 Open the local dashboard at **http://127.0.0.1:3000**. The server listens on `127.0.0.1` by default. Visit `/health` to check the local API. Keep the terminal running `npm run dev` open while using the dashboard; press `Ctrl+C` in that terminal to stop it.
 
+## Install as an app (PWA)
+
+The dashboard is an installable Progressive Web App: Arabic RTL manifest (`/manifest.webmanifest`), icons in `public/icons/` and a service worker (`/sw.js`).
+
+- **Android / Windows / Mac (Chrome or Edge):** open the site and press **⬇ تثبيت التطبيق** in the top bar, or the install icon in the address bar.
+- **iPhone / iPad (Safari):** press **⬇ تثبيت التطبيق** for the hint, or Share → «إضافة إلى الشاشة الرئيسية».
+
+Installing needs HTTPS (the Render URL) or `localhost`/`127.0.0.1`. Opening the app without internet shows the cached page with a red offline banner. The service worker caches only the public shell (page, manifest, icons): orders, customers and other API data are never cached and always come live from the server. After changing the shell, bump `pwaVersion` in `src/pwa.ts` so installed apps drop the old cache. Icons are generated from `public/brand-logo.jfif` with `powershell -ExecutionPolicy Bypass -File scripts/make-icons.ps1`.
+
 ## Deploy to Render
 
 The repository includes a Render Blueprint in `render.yaml`. Push the project to a GitHub repository, then in Render choose **New → Blueprint** and select that repository. The Blueprint builds the TypeScript app, starts the production server, checks `/health`, and mounts a 1 GB persistent disk at `/var/data` for account records and each account's data file. It generates `SESSION_SECRET`.

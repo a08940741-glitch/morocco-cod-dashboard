@@ -128,6 +128,33 @@ describe("local support prototype", () => {
     });
   }
 
+  it("serves installable PWA assets without login", async () => {
+    const app = createTestApp();
+    const page = await app.inject({ method: "GET", url: "/" });
+    assert.match(page.body, /<link rel="manifest" href="\/manifest.webmanifest">/);
+    assert.match(page.body, /serviceWorker\.register\("\/sw\.js"\)/);
+
+    const manifest = await app.inject({ method: "GET", url: "/manifest.webmanifest" });
+    assert.equal(manifest.statusCode, 200);
+    assert.match(String(manifest.headers["content-type"]), /application\/manifest\+json/);
+    const data = manifest.json();
+    assert.equal(data.dir, "rtl");
+    assert.equal(data.display, "standalone");
+    for (const icon of data.icons) {
+      const response = await app.inject({ method: "GET", url: icon.src });
+      assert.equal(response.statusCode, 200, icon.src);
+      assert.equal(response.headers["content-type"], "image/png");
+    }
+
+    const worker = await app.inject({ method: "GET", url: "/sw.js" });
+    assert.equal(worker.statusCode, 200);
+    assert.match(String(worker.headers["content-type"]), /javascript/);
+    assert.doesNotMatch(worker.body, /"\/orders"/);
+
+    assert.notEqual((await app.inject({ method: "GET", url: "/icons/../app.ts" })).statusCode, 200);
+    assert.equal((await app.inject({ method: "GET", url: "/icons/missing.png" })).statusCode, 404);
+  });
+
   it("allows registering multiple accounts, rejects duplicate usernames, and revokes logout sessions", async () => {
     const app = createTestApp();
     assert.equal((await app.inject({ method: "GET", url: "/auth/setup" })).json().setupRequired, true);

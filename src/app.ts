@@ -10,6 +10,7 @@ import { findProduct, hasAvailableStock, products } from "./catalog.js";
 import { AppError } from "./errors.js";
 import { MockClaudeProvider, MockWhatsAppAdapter } from "./mocks.js";
 import { normalizeMoroccanPhone } from "./phone.js";
+import { pwaIconFiles, serviceWorkerJs, webManifest } from "./pwa.js";
 import {
   createAccountStore,
   orderStatuses,
@@ -31,6 +32,7 @@ import {
 } from "./youcan.js";
 
 const brandLogo = readFileSync(new URL("../public/brand-logo.jfif", import.meta.url));
+const pwaIcons = new Map(pwaIconFiles.map((file) => [file, readFileSync(new URL(`../public/icons/${file}`, import.meta.url))]));
 
 function isValidYouCanSignature(signature: string | undefined, body: Buffer, secret: string): boolean {
   if (!signature || !/^[a-f0-9]{64}$/i.test(signature)) return false;
@@ -489,6 +491,9 @@ export function createApp(
     const publicRoutes = new Set([
       "GET /health",
       "GET /",
+      "GET /manifest.webmanifest",
+      "GET /sw.js",
+      "GET /icons/:file",
       "GET /auth/session",
       "GET /auth/setup",
       "POST /auth/login",
@@ -531,6 +536,23 @@ export function createApp(
     .header("cache-control", "public, max-age=86400")
     .type("image/jpeg")
     .send(brandLogo));
+
+  app.get("/manifest.webmanifest", async (_request, reply) => reply
+    .header("cache-control", "no-cache")
+    .type("application/manifest+json; charset=utf-8")
+    .send(JSON.stringify(webManifest)));
+
+  app.get("/sw.js", async (_request, reply) => reply
+    .header("cache-control", "no-cache")
+    .header("service-worker-allowed", "/")
+    .type("text/javascript; charset=utf-8")
+    .send(serviceWorkerJs));
+
+  app.get<{ Params: { file: string } }>("/icons/:file", async (request, reply) => {
+    const icon = pwaIcons.get(request.params.file as (typeof pwaIconFiles)[number]);
+    if (!icon) return reply.code(404).send({ error: "Not found", code: "NOT_FOUND" });
+    return reply.header("cache-control", "public, max-age=86400").type("image/png").send(icon);
+  });
 
   app.get("/", async (_request, reply) => reply
     .header("cache-control", "no-store")
