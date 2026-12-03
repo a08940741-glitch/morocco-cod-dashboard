@@ -21,7 +21,22 @@ export const dashboardHtml = String.raw`<!doctype html>
     body:not(.authenticated) .sidebar,body:not(.authenticated) .app{display:none}
     #login-screen{display:none;min-height:100vh;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 14%,#90b9f244,transparent 34%),radial-gradient(ellipse at 88% 82%,#527ecb30,transparent 32%),linear-gradient(145deg,#132544,#203b68)}
     body:not(.authenticated) #login-screen{display:grid}
+    .login-shell{width:min(100%,1080px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,450px);gap:40px;align-items:center}
+    .login-info{color:#dce8fb}
+    .login-brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}.login-brand .brand-icon{width:56px;height:56px;border-radius:17px}
+    .login-brand strong{display:block;font-size:24px;color:#fff;letter-spacing:-.02em}.login-brand small{display:block;font-size:12px;color:#a9bddb;margin-top:3px}
+    .login-info h2{font-size:30px;line-height:1.45;margin:0 0 12px;color:#fff;letter-spacing:-.02em}.login-info h2 em{font-style:normal;color:#7fd3a8}
+    .login-lead{font-size:14px;line-height:1.9;color:#bfd0e8;margin:0 0 26px;max-width:540px}
+    .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:22px}
+    .feature{display:flex;gap:11px;align-items:flex-start;padding:13px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff17}
+    .feature-icon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#ffffff16;font-size:16px}
+    .feature strong{display:block;font-size:13px;color:#fff}.feature span{display:block;font-size:11px;line-height:1.7;color:#a9bddb;margin-top:3px}
+    .system-info{display:flex;flex-wrap:wrap;gap:8px}.system-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:30px;background:#ffffff10;border:1px solid #ffffff1c;font-size:11px;color:#cfdcf0;white-space:nowrap}
+    .system-chip .dot{width:7px;height:7px;border-radius:50%;background:#8fa3c2}.system-chip.ok .dot{background:#4cc98a}.system-chip.down .dot{background:#e36f67}
     .login-card{position:relative;width:min(100%,450px);max-height:calc(100vh - 48px);overflow:auto;background:#fff;border:1px solid #ffffffb8;border-radius:22px;padding:34px;box-shadow:0 28px 85px #071a3770}
+    .login-card-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.8}
+    @media(max-width:900px){.login-shell{grid-template-columns:1fr;gap:22px;justify-items:center}.login-info{max-width:560px;width:100%}.login-info h2{font-size:22px}.login-lead{font-size:13px;margin-bottom:16px}.feature-grid{gap:8px;margin-bottom:14px}.feature{padding:10px}.login-card{max-height:none}}
+    @media(max-width:600px){.login-brand{margin-bottom:14px}.login-brand .brand-icon{width:46px;height:46px}.login-brand strong{font-size:20px}.login-info h2{font-size:19px}.feature div span{display:none}.login-forms{order:-1;width:100%;display:grid;justify-items:center}.feature strong{font-size:12px}.feature-icon{width:28px;height:28px;font-size:14px}.feature{align-items:center}}
     .login-card h1{font-size:23px;letter-spacing:-.025em;margin:0 0 8px;color:var(--ink)}.login-card p{font-size:13px;color:var(--muted);margin:0 0 24px;line-height:1.8}
     .login-card .field{margin-bottom:15px}.login-card .button{width:100%;padding:13px}
     .login-error{min-height:20px;margin-top:12px;color:#b3443e;font-size:12px}
@@ -64,8 +79,29 @@ export const dashboardHtml = String.raw`<!doctype html>
 </head>
 <body>
   <section id="login-screen" aria-label="تسجيل الدخول">
+   <div class="login-shell">
+    <aside class="login-info" aria-label="معلومات التطبيق">
+      <div class="login-brand"><span class="brand-icon"><img src="/icons/icon-192.png" alt="شعار Morocco COD"></span><span><strong>Morocco COD</strong><small>منصة إدارة طلبات الدفع عند الاستلام</small></span></div>
+      <h2>كل طلبات متجرك في مكان واحد، <em>من التأكيد حتى التسليم.</em></h2>
+      <p class="login-lead">نظام عربي لإدارة تجارة الدفع عند الاستلام في المغرب: تابع الطلبات والمخزون والزبناء والأرباح، واستورد طلبات متجرك من YouCan تلقائياً.</p>
+      <div class="feature-grid">
+        <div class="feature"><span class="feature-icon">📦</span><div><strong>الطلبات</strong><span>تأكيد، تحضير، شحن وتسليم مع تتبع كل حالة.</span></div></div>
+        <div class="feature"><span class="feature-icon">🏷️</span><div><strong>المنتجات والمخزون</strong><span>الأسعار بالدرهم والكمية المتوفرة لكل منتج.</span></div></div>
+        <div class="feature"><span class="feature-icon">👥</span><div><strong>الزبناء</strong><span>سجل كل زبون: عدد طلباته ومجموع مشترياته.</span></div></div>
+        <div class="feature"><span class="feature-icon">📊</span><div><strong>الأرباح والمصاريف</strong><span>المداخيل، تكلفة السلع والتوصيل، والربح الصافي.</span></div></div>
+        <div class="feature"><span class="feature-icon">🔄</span><div><strong>ربط YouCan</strong><span>مزامنة الطلبات الجديدة من متجرك عبر Webhooks.</span></div></div>
+        <div class="feature"><span class="feature-icon">💬</span><div><strong>محادثات الزبناء</strong><span>ردود مساعدة وتحويل المحادثة لموظف عند الحاجة.</span></div></div>
+      </div>
+      <div class="system-info" aria-label="معلومات النظام">
+        <span class="system-chip" id="login-server-status"><span class="dot"></span><span>جارٍ فحص الخادم…</span></span>
+        <span class="system-chip">🔒 كلمات مرور مشفّرة · موافقة المالك على الحسابات</span>
+        <span class="system-chip">📱 يُثبَّت على Android وiPhone وWindows</span>
+        <span class="system-chip">الإصدار 0.1.0</span>
+      </div>
+    </aside>
+    <div class="login-forms">
     <form id="login-form" class="login-card">
-      <span class="brand-icon" style="margin-bottom:17px"><img src="/brand-logo.jfif" alt="شعار Morocco COD"></span>
+      <span class="brand-icon" style="margin-bottom:17px"><img src="/icons/icon-192.png" alt="شعار Morocco COD"></span>
       <h1>تسجيل الدخول</h1>
       <p>أدخل بيانات المسؤول للوصول إلى لوحة إدارة Morocco COD.</p>
       <div class="field"><label for="login-username">اسم المستخدم</label><input id="login-username" name="username" autocomplete="username" required maxlength="100"></div>
@@ -73,9 +109,10 @@ export const dashboardHtml = String.raw`<!doctype html>
       <button class="button" type="submit">دخول</button>
       <div id="login-error" class="login-error" role="alert" aria-live="polite"></div>
       <button class="login-switch" id="show-register" type="button">إنشاء حساب جديد</button>
+      <div class="login-card-foot">الجلسة تبقى مفتوحة 8 ساعات، وبعد 5 محاولات خاطئة يتوقف الدخول مؤقتاً لحماية الحساب.</div>
     </form>
     <form id="register-form" class="login-card" hidden>
-      <span class="brand-icon" style="margin-bottom:17px"><img src="/brand-logo.jfif" alt="شعار Morocco COD"></span>
+      <span class="brand-icon" style="margin-bottom:17px"><img src="/icons/icon-192.png" alt="شعار Morocco COD"></span>
       <h1>إنشاء حساب جديد</h1>
       <p id="registration-help">أدخل معلوماتك ومتجرك. الحساب الجديد يتفعّل بعد موافقة مالك الموقع.</p>
       <div class="field"><label for="register-full-name">الاسم الكامل</label><input id="register-full-name" name="fullName" autocomplete="name" required minlength="2" maxlength="100" placeholder="مثال: محمد العلوي"></div>
@@ -89,6 +126,8 @@ export const dashboardHtml = String.raw`<!doctype html>
       <div id="register-error" class="login-error" role="alert" aria-live="polite"></div>
       <button class="login-switch" id="show-login" type="button">لديك حساب؟ تسجيل الدخول</button>
     </form>
+    </div>
+   </div>
   </section>
   <aside class="sidebar" id="sidebar">
     <div class="brand"><span class="brand-icon"><img src="/brand-logo.jfif" alt="شعار Morocco COD"></span><span>Morocco COD<small>منصة إدارة الطلبات</small></span></div>
@@ -332,7 +371,8 @@ export const dashboardHtml = String.raw`<!doctype html>
       el("show-register").addEventListener("click",function(){el("login-form").hidden=true;el("register-form").hidden=false;el("register-username").focus()});
       el("show-login").addEventListener("click",function(){el("register-form").reset();el("register-form").hidden=true;el("login-form").hidden=false;el("login-username").focus()});
       el("logout").addEventListener("click",async function(){try{await api("/auth/logout",{method:"POST"});document.body.classList.remove("authenticated");selectedStoreKey=null;el("store-switcher").hidden=true;el("login-password").value="";el("login-username").focus()}catch(error){notify(error.message,true)}});
-      api("/auth/setup").then(function(result){el("login-form").hidden=result.setupRequired;el("register-form").hidden=!result.setupRequired;el("registration-help").textContent=result.setupRequired?"هذا أول حساب، وسيصبح مالك الموقع. الحسابات التالية تحتاج موافقته.":"بعد إرسال الطلب، ينتظر الحساب موافقة مالك الموقع."; (result.setupRequired?el("register-username"):el("login-username")).focus()}).catch(function(error){el("login-error").textContent="تعذر الاتصال بالخادم: "+error.message});
+      function setServerStatus(ok){var chip=el("login-server-status");chip.classList.toggle("ok",ok);chip.classList.toggle("down",!ok);chip.lastElementChild.textContent=ok?"الخادم متصل":"الخادم غير متاح حالياً"}
+      api("/auth/setup").then(function(result){setServerStatus(true);el("login-form").hidden=result.setupRequired;el("register-form").hidden=!result.setupRequired;el("registration-help").textContent=result.setupRequired?"هذا أول حساب، وسيصبح مالك الموقع. الحسابات التالية تحتاج موافقته.":"بعد إرسال الطلب، ينتظر الحساب موافقة مالك الموقع."; (result.setupRequired?el("register-username"):el("login-username")).focus()}).catch(function(error){setServerStatus(false);el("login-error").textContent="تعذر الاتصال بالخادم: "+error.message});
     })();
   </script>
 </body>
