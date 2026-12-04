@@ -521,7 +521,14 @@ export function createApp(
       if (Array.isArray(requestedStore)) {
         return reply.code(400).send({ error: "Invalid store selection.", code: "INVALID_STORE" });
       }
-      const canonicalUsername = accountStore.getUsername(requestedStore);
+      // The dashboard percent-encodes the store name: HTTP headers cannot carry Arabic (non-Latin-1) usernames.
+      let decodedStore: string;
+      try {
+        decodedStore = decodeURIComponent(requestedStore);
+      } catch {
+        return reply.code(400).send({ error: "Invalid store selection.", code: "INVALID_STORE" });
+      }
+      const canonicalUsername = accountStore.getUsername(decodedStore);
       if (!canonicalUsername) {
         return reply.code(404).send({ error: "Store not found.", code: "STORE_NOT_FOUND" });
       }
@@ -767,12 +774,12 @@ export function createApp(
   app.get("/integrations/youcan/callback", async (request, reply) => {
     const query = youCanCallbackSchema.safeParse(request.query);
     if (!query.success) {
-      return reply.code(400).send({ error: "بيانات تفويض YouCan غير صالحة.", code: "INVALID_OAUTH_CALLBACK" });
+      return reply.redirect("/?youcan=invalid#youcan-integration");
     }
     const pending = oauthStates.get(query.data.state);
     oauthStates.delete(query.data.state);
     if (!pending || pending.createdAt + oauthStateLifetimeMs <= Date.now()) {
-      return reply.code(400).send({ error: "انتهت صلاحية طلب الربط. ابدأ الربط من جديد.", code: "OAUTH_STATE_EXPIRED" });
+      return reply.redirect("/?youcan=expired#youcan-integration");
     }
     if (query.data.error || !query.data.code) {
       return reply.redirect("/?youcan=denied#youcan-integration");
@@ -780,7 +787,7 @@ export function createApp(
     const client = requireYouCanClient();
     const accountUsername = accountStore.getUsername(pending.accountKey);
     if (!accountUsername || accountStore.getStatus(pending.accountKey) !== "approved") {
-      return reply.code(403).send({ error: "الحساب غير متاح لربط متجر YouCan.", code: "ACCOUNT_NOT_APPROVED" });
+      return reply.redirect("/?youcan=account#youcan-integration");
     }
 
     let tokens;

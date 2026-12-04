@@ -447,6 +447,24 @@ describe("local support prototype", () => {
     assert.equal(firstProducts.json().products.find((product: { id: string }) => product.id === "argan-oil-100").stock, 2);
   });
 
+  it("lets an owner with an Arabic username select their store through the percent-encoded header", async () => {
+    const app = createTestApp();
+    const owner = await registerAccount(app, registrationPayload("وك مىز", "arabic-owner@example.com"));
+    const ownerCookie = (owner.verified?.headers["set-cookie"] as string).split(";")[0] ?? "";
+    const orders = await app.inject({
+      method: "GET",
+      url: "/orders",
+      headers: { cookie: ownerCookie, "x-store-account": encodeURIComponent("وك مىز") },
+    });
+    assert.equal(orders.statusCode, 200);
+    const malformed = await app.inject({
+      method: "GET",
+      url: "/orders",
+      headers: { cookie: ownerCookie, "x-store-account": "%E0%A4%A" },
+    });
+    assert.equal(malformed.statusCode, 400);
+  });
+
   it("assigns existing shared data to the first account without modifying the legacy file", async () => {
     const directory = mkdtempSync(join(tmpdir(), "darija-desk-tenant-migration-"));
     temporaryDirectories.push(directory);
